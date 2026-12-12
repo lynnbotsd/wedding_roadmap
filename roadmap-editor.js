@@ -104,23 +104,29 @@
     }
   }
 
+  function setChecked(row, checked) {
+    row.dot.classList.toggle('checked', checked);
+    row.task.classList.toggle('done', checked);
+    row.dot.setAttribute('aria-checked', String(checked));
+  }
+
   function bindCheckmark(row) {
-    const key = `wedding-roadmap:checked:${row.id}`;
-    function setChecked(checked) {
-      row.dot.classList.toggle('checked', checked);
-      row.task.classList.toggle('done', checked);
-      row.dot.setAttribute('aria-checked', String(checked));
-    }
-    const saved = readStorage(key);
+    row.defaultChecked = row.dot.classList.contains('checked');
+    const saved = readStorage(`wedding-roadmap:checked:${row.id}`);
+    const legacy = readStorage(`task:${row.name}`);
+    row.legacyChecked = saved === 'done' || saved === 'open' ? saved === 'done' :
+      legacy === 'done' ? true : row.defaultChecked;
     row.dot.tabIndex = 0;
     row.dot.setAttribute('role', 'checkbox');
-    setChecked(saved === null
-      ? row.dot.classList.contains('checked') || readStorage(`task:${row.name}`) === 'done'
-      : saved === 'done');
+    setChecked(row, row.legacyChecked);
     row.dot.addEventListener('click', () => {
+      if (saving || toggle.hidden) return;
+      if (!active()) {
+        announceSync('');
+        setEditing(true);
+      }
       const checked = !row.dot.classList.contains('checked');
-      setChecked(checked);
-      writeStorage(key, checked ? 'done' : 'open');
+      addEdit({ type: 'check', task: row.id, checked }, checked ? 'Task checked off.' : 'Task reopened.');
     });
     row.dot.addEventListener('keydown', (event) => {
       if (event.key !== ' ' && event.key !== 'Enter') return;
@@ -163,6 +169,7 @@
     return edit && typeof edit.key === 'string' && edit.key.length > 0 && edit.key.length <= 100 &&
       typeof edit.task === 'string' && edit.task.length <= 512 && (
       edit.type === 'delete' ||
+        (edit.type === 'check' && typeof edit.checked === 'boolean') ||
       (edit.type === 'rename' && typeof edit.text === 'string' && edit.text.trim().length > 0 && edit.text.length <= 250) ||
       (edit.type === 'move' && typeof edit.list === 'string' && edit.list.length <= 512 &&
         (edit.before === null || (typeof edit.before === 'string' && edit.before.length <= 512)))
@@ -186,6 +193,7 @@
     const row = rows.get(edit.task);
     if (!row || !page.contains(row.element)) return;
     if (edit.type === 'rename') setLabel(row, edit.text);
+    if (edit.type === 'check' && !row.static) setChecked(row, edit.checked);
     if (edit.type === 'delete') row.element.remove();
     if (edit.type === 'move') {
       const list = lists.get(edit.list);
@@ -195,17 +203,28 @@
     }
   }
 
+  // Older local checkmarks can be imported on Done editing, but never replace
+  // a checkmark this task already has in the shared history or the current draft.
+  function pendingLegacyChecks() {
+    const overridden = new Set([...published, ...draft].filter((edit) => edit.type === 'check').map((edit) => edit.task));
+    return [...rows.values()].filter((row) => !row.static && row.legacyChecked !== row.defaultChecked && !overridden.has(row.id));
+  }
+
   function updateTools(note = '') {
     undo.disabled = saving || !draft.length;
-    const message = draft.length
-      ? `${draft.length} ${draft.length === 1 ? 'change' : 'changes'} to sync when you click Done editing.`
+    const count = draft.length + pendingLegacyChecks().length;
+    const message = count
+      ? `${count} ${count === 1 ? 'change' : 'changes'} to sync when you click Done editing.`
       : 'Done editing saves your changes to the shared roadmap.';
     status.textContent = [note, saving ? 'Syncing your changes…' : message].filter(Boolean).join(' ');
   }
 
   function render(note) {
     for (const [list, items] of originals) list.replaceChildren(...items);
-    for (const row of rows.values()) setLabel(row, row.name);
+    for (const row of rows.values()) {
+      setLabel(row, row.name);
+      if (!row.static) setChecked(row, row.legacyChecked);
+    }
     for (const edit of [...published, ...draft]) applyEdit(edit);
     filter();
     updateTools(note);
@@ -215,9 +234,13 @@
     return writeStorage(draftKey, JSON.stringify({ version: 1, edits: draft }));
   }
 
-  function addEdit(edit, note) {
+  function keyedEdit(edit) {
     const key = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
-    draft.push({ key, ...edit });
+    return { key, ...edit };
+  }
+
+  function addEdit(edit, note) {
+    draft.push(keyedEdit(edit));
     applyEdit(edit);
     filter();
     const stored = saveDraft();
@@ -393,6 +416,7 @@
     if (!active()) {
       announceSync('');
       setEditing(true);
+      updateTools();
       return;
     }
     if (saving) return;
@@ -402,7 +426,7 @@
       return;
     }
     finishEdit(true);
-    if (!draft.length) { setEditing(false); return; }
+    if (!draft.length && !pendingLegacyChecks().length) { setEditing(false); return; }
 
     saving = true;
     toggle.disabled = true;
@@ -468,11 +492,12 @@
     for (let attempt = 0; attempt < 3; attempt++) {
       const current = await window.roadmapSync.read();
       acceptSnapshot(current);
-      if (!draft.length) return;
+      const legacy = pendingLegacyChecks().map((row) => keyedEdit({ type: 'check', task: row.id, checked: row.legacyChecked }));
+      if (!draft.length && !legacy.length) return;
       try {
-        const written = await window.roadmapSync.append(current, draft);
+        const written = await window.roadmapSync.append(current, [...legacy, ...draft]);
         acceptSnapshot(written);
-        if (draft.length) throw new Error('The server did not confirm all changes.');
+        if (draft.length || pendingLegacyChecks().length) throw new Error('The server did not confirm all changes.');
         return;
       } catch (error) {
         if (attempt === 2 || !['FAILED_PRECONDITION', 'ABORTED'].includes(error.code)) throw error;

@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="stylesheet" href="./roadmap-editor.css">
 <script src="./roadmap-sync.js" defer></script>
-<script src="./roadmap-editor.js" defer></script>
+<script src="./roadmap-editor.js?v=shared-checkmarks" defer></script>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&amp;family=Jost:wght@300;400;500&amp;display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -485,7 +485,7 @@
   </div>
   <p id="sync-status" class="sync-status" role="status" hidden></p>
   <div id="editor-tools" class="editor-tools" hidden>
-    <p>Drag the grip to move a task. Double-click its text to edit, then press Enter to save or Esc to cancel. Tap the grip for a move menu on mobile.</p>
+    <p>Click a task’s dot to check it off or reopen it. Drag the grip to move a task, or tap it for a move menu. Double-click task text to edit, then press Enter to save or Esc to cancel.</p>
     <div class="editor-actions">
       <button type="button" class="editor-button" id="undo-edit" disabled>Undo last edit</button>
     </div>
