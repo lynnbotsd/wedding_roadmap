@@ -32,5 +32,9 @@
 .planner-calendar .unscheduled-section {background:var(--warm-white);border:1px solid var(--taupe-light);border-radius:9px}
 .planner-calendar .unscheduled-item {border-radius:5px;white-space:normal}
 .published-notes .library .meeting-tab {display:grid;background:var(--teal);padding:6px 10px;border:1px solid #c8d8cf;border-radius:5px}
+.local-draft-entry {border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.local-draft-entry a {color:var(--ink);font-size:.9rem;font-weight:600;text-underline-offset:3px}
+.local-draft-entry details {border:0;color:var(--muted);font-size:.8rem}
+.local-draft-entry summary {font-weight:500;padding:5px 0}
 @media(max-width:720px){.published-notes .sidebar{display:block}}
 @media print {.planner-nav{display:none}}
