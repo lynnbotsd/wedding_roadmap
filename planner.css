@@ -1,0 +1,36 @@
+/* Navigation shared by both views; the calendar theme does not affect note typography. */
+.planner-nav {display:flex;gap:4px;justify-content:center;margin:0 auto 15px;
+  font:600 .9rem/1.3 "Avenir Next",system-ui,sans-serif}
+.planner-nav a {padding:9px 16px;border-radius:999px;color:#526477;text-decoration:none}
+.planner-nav a:hover {background:#efe9db;color:#16325a}
+.planner-nav a[aria-current="page"] {background:#16325a;color:#fffcf6}
+.planner-nav a:focus-visible {outline:2px solid #9c4329;outline-offset:3px}
+.planner-calendar {--cream:#f8f3e7;--warm-white:#fffcf6;--charcoal:#16325a;--navy:#16325a;
+  --taupe:#526477;--taupe-light:#ded8c9;--phase-big:#b38767;--phase-macro:#a66648;
+  --phase-details:#a14b31;--phase-final:#576e62;--phase-day:#16325a;
+  font-family:"Avenir Next",system-ui,sans-serif;padding:30px clamp(14px,3vw,36px) 56px}
+.planner-calendar::before {display:none}
+.planner-calendar .page>header {position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--taupe-light);
+  border-radius:10px;background:radial-gradient(ellipse at top left,#fff1c9,transparent 45%),var(--warm-white);
+  padding:clamp(28px,5vw,53px) 16px 34px;margin-bottom:20px}
+.planner-calendar .page>header::before,.planner-calendar .page>header::after {content:"";position:absolute;z-index:-1;
+  width:clamp(66px,13vw,165px);aspect-ratio:1;background:url("citrus-corner.png") top left/contain no-repeat;opacity:.7}
+.planner-calendar .page>header::before {left:-10px;top:-14px}
+.planner-calendar .page>header::after {right:-10px;bottom:-14px;transform:rotate(180deg)}
+.planner-calendar .eyebrow {font:750 .72rem/1.5 "Avenir Next",system-ui,sans-serif;color:#9c4329;letter-spacing:.14em;margin-bottom:6px}
+.planner-calendar h1 {font:600 clamp(2.35rem,5vw,4.3rem)/1.05 Baskerville,Georgia,serif;letter-spacing:-.035em;margin-bottom:0}
+.planner-calendar h1 em {color:#94432c}
+.planner-calendar .date-badge {background:transparent;color:var(--taupe);font:500 .9rem/1.4 "Avenir Next",system-ui,sans-serif;
+  letter-spacing:normal;text-transform:none;padding:0;margin-top:10px}
+.planner-calendar .divider {display:none}
+.planner-calendar .calendar {border:0;background:transparent;gap:12px}
+.planner-calendar .month-card {border:1px solid var(--taupe-light);border-radius:9px}
+.planner-calendar .month-card:hover {transform:none;box-shadow:0 3px 12px #16325a0c}
+.planner-calendar .month-name {font-family:Baskerville,Georgia,serif;font-size:1.45rem}
+.planner-calendar .task-item {font-size:.85rem;font-weight:400;line-height:1.48}
+.planner-calendar .subtask-list .task-item {font-size:.81rem}
+.planner-calendar .unscheduled-section {background:var(--warm-white);border:1px solid var(--taupe-light);border-radius:9px}
+.planner-calendar .unscheduled-item {border-radius:5px;white-space:normal}
+.published-notes .library .meeting-tab {display:grid;background:var(--teal);padding:6px 10px;border:1px solid #c8d8cf;border-radius:5px}
+@media(max-width:720px){.published-notes .sidebar{display:block}}
+@media print {.planner-nav{display:none}}
