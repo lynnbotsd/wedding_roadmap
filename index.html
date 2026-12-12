@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Wedding Roadmap — July 31, 2027</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
+<link rel="stylesheet" href="./roadmap-editor.css">
+<script src="./roadmap-editor.js" defer></script>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&amp;family=Jost:wght@300;400;500&amp;display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -468,11 +470,48 @@
 
   <div class="divider"></div>
 
-  <div class="view-toggle">
-    <button class="toggle-btn active" data-view="combined">Combined</button>
-    <button class="toggle-btn" data-view="lynn">Lynn</button>
-    <button class="toggle-btn" data-view="matt">Matt</button>
+  <div class="roadmap-toolbar">
+    <div class="view-toggle" aria-label="Filter by owner">
+      <button type="button" class="toggle-btn active" data-view="combined" aria-pressed="true">Combined</button>
+      <button type="button" class="toggle-btn" data-view="lynn" aria-pressed="false">Lynn</button>
+      <button type="button" class="toggle-btn" data-view="matt" aria-pressed="false">Matt</button>
+    </div>
+    <button type="button" class="editor-button" id="toggle-editor" aria-expanded="false" aria-controls="editor-tools" hidden>Edit roadmap</button>
   </div>
+  <div id="editor-tools" class="editor-tools" hidden>
+    <p>Drag the grip to move a task. Double-click its text to edit, then press Enter to save or Esc to cancel. Tap the grip for a move menu on mobile.</p>
+    <div class="editor-actions">
+      <button type="button" class="editor-button" id="undo-edit" disabled>Undo last edit</button>
+      <button type="button" class="editor-button" id="publish-edits" disabled>Prepare GitHub update</button>
+    </div>
+    <p id="editor-status" role="status" aria-live="polite"></p>
+  </div>
+
+  <dialog id="move-task-dialog" class="editor-dialog" aria-labelledby="move-task-title">
+    <form id="move-task-form">
+      <h2 id="move-task-title">Move task</h2>
+      <label for="move-task-list">Move to</label>
+      <select id="move-task-list" required></select>
+      <label for="move-task-position">Place it</label>
+      <select id="move-task-position" required></select>
+      <div class="editor-actions">
+        <button type="submit" class="editor-button">Move task</button>
+        <button type="button" class="editor-button" data-close-dialog>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="publish-dialog" class="editor-dialog" aria-labelledby="publish-title">
+    <h2 id="publish-title">Publish to the shared roadmap</h2>
+    <p>Copy the update, open the GitHub editor, and replace the entire file with the copied text. Then click <strong>Commit changes</strong> on GitHub.</p>
+    <textarea id="publish-content" aria-label="Roadmap update to paste into GitHub" readonly></textarea>
+    <div class="editor-actions">
+      <button type="button" class="editor-button" id="copy-edits">Copy update</button>
+      <a class="editor-button" href="https://github.com/lynnbotsd/wedding_roadmap/edit/main/roadmap-edits.json" target="_blank" rel="noopener noreferrer">Open GitHub editor</a>
+      <button type="button" class="editor-button" data-close-dialog>Close</button>
+    </div>
+    <p id="copy-status" role="status"></p>
+  </dialog>
 
   <div class="calendar">
 
@@ -779,47 +818,5 @@
 
 </div>
 
-<script>
-  document.querySelectorAll('.toggle-btn').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      document.querySelector('.toggle-btn.active').classList.remove('active');
-      btn.classList.add('active');
-
-      var view = btn.getAttribute('data-view');
-      document.querySelector('.page').setAttribute('data-view', view);
-      document.querySelectorAll('.task-item[data-owner]').forEach(function(item) {
-        if (view === 'combined') {
-          item.classList.remove('hidden');
-        } else {
-          var owner = item.getAttribute('data-owner');
-          item.classList.toggle('hidden', owner !== view && owner !== 'both');
-        }
-      });
-      document.querySelectorAll('.task-list-bottom').forEach(function(section) {
-        var hasVisible = Array.from(section.querySelectorAll('.task-item')).some(function(item) {
-          return !item.classList.contains('hidden');
-        });
-        section.classList.toggle('hidden', !hasVisible);
-      });
-    });
-  });
-
-  document.querySelectorAll('.task-dot').forEach(function(dot) {
-    var key = 'task:' + dot.parentElement.textContent.trim();
-    if (localStorage.getItem(key) === 'done') {
-      dot.classList.add('checked');
-      dot.parentElement.classList.add('done');
-    }
-    dot.addEventListener('click', function() {
-      var checked = dot.classList.toggle('checked');
-      dot.parentElement.classList.toggle('done', checked);
-      if (checked) {
-        localStorage.setItem(key, 'done');
-      } else {
-        localStorage.removeItem(key);
-      }
-    });
-  });
-</script>
 </body>
 </html>

@@ -1,0 +1,145 @@
+.roadmap-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.roadmap-toolbar .view-toggle { margin-bottom: 0; }
+
+.editor-button {
+  display: inline-block;
+  border: 1px solid var(--taupe-light);
+  border-radius: 4px;
+  padding: 6px 11px;
+  background: var(--warm-white);
+  color: var(--navy);
+  font: 400 12px/1.4 'Jost', sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.editor-button:hover:not(:disabled), #toggle-editor[aria-expanded="true"] {
+  background: var(--navy);
+  color: var(--warm-white);
+}
+
+.editor-button:disabled { opacity: .55; cursor: default; }
+.editor-button[hidden], .editor-tools[hidden], .task-group[hidden] { display: none; }
+
+.editor-tools {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  margin: -8px 0 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--taupe-light);
+  background: var(--warm-white);
+  color: var(--navy);
+  font-size: 13px;
+}
+
+.task-dot.static-dot { pointer-events: none; cursor: default; background: #ED8000; }
+.page[data-view="lynn"] .task-dot.static-dot { background: #55C0E8; }
+.page[data-view="matt"] .task-dot.static-dot { background: #2c5f8a; }
+
+.editor-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.editor-tools .editor-actions, .editor-dialog .editor-actions { margin-top: 8px; }
+#editor-status, #copy-status { margin-top: 7px; }
+
+.task-label { min-width: 0; overflow-wrap: anywhere; }
+.task-actions { display: none; }
+.page[data-editing] .task-label, .task-edit-input { flex: 1; }
+.page[data-editing] .task-item[data-task-id] { align-items: flex-start; min-height: 23px; }
+.page[data-editing] .task-item.done { opacity: 1; text-decoration: none; }
+.page[data-editing] .task-item.done .task-label { opacity: .5; text-decoration: line-through; }
+
+.page[data-editing] .task-actions {
+  display: flex;
+  flex: none;
+  gap: 1px;
+  opacity: 0;
+}
+
+.page[data-editing] .task-item:hover .task-actions,
+.page[data-editing] .task-item:focus-within .task-actions { opacity: 1; }
+
+.task-action {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.task-action:hover, .task-action:focus-visible { background: var(--cream); }
+.task-action[data-action="move"] { cursor: grab; }
+.task-action[data-action="delete"]:hover { background: #fce8e8; color: #9d2424; }
+.task-action svg { width: 13px; height: 13px; pointer-events: none; }
+
+.task-edit-input {
+  min-width: 0;
+  border: 1px solid var(--taupe);
+  border-radius: 3px;
+  padding: 2px 4px;
+  color: var(--navy);
+  font: inherit;
+}
+
+.page[data-editing] .month-card:hover { transform: none; }
+.page[data-editing] [data-row-id] { position: relative; }
+.is-dragging { opacity: .45; }
+.drop-target-card { outline: 2px solid #3477a5; outline-offset: -2px; }
+.drop-before::before, .drop-after::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -3px;
+  height: 2px;
+  background: #3477a5;
+  pointer-events: none;
+}
+.drop-after::after { top: auto; bottom: -3px; }
+
+.editor-dialog {
+  width: min(440px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  inset: 0;
+  margin: auto;
+  border: 1px solid var(--taupe-light);
+  border-radius: 8px;
+  padding: 18px;
+  color: var(--navy);
+  background: var(--warm-white);
+  font-size: 14px;
+}
+
+.editor-dialog::backdrop { background: #10224780; }
+.editor-dialog h2 { margin: 0 0 8px; font: 600 24px 'Cormorant Garamond', serif; }
+.editor-dialog label { display: block; margin-top: 9px; }
+.editor-dialog select, .editor-dialog textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 5px;
+  border: 1px solid var(--taupe-light);
+  border-radius: 4px;
+  color: var(--navy);
+  background: var(--warm-white);
+  font: inherit;
+}
+
+.editor-dialog textarea { min-height: 110px; margin-top: 9px; resize: vertical; font: 11px monospace; }
+
+@media (hover: none) {
+  .page[data-editing] .task-actions { opacity: 1; }
+  .task-action { width: 32px; height: 32px; }
+  .task-edit-input { font-size: 16px; }
+}
