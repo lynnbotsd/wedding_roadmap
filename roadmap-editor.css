@@ -47,7 +47,8 @@
 
 .editor-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .editor-tools .editor-actions, .editor-dialog .editor-actions { margin-top: 8px; }
-#editor-status, #copy-status { margin-top: 7px; }
+#editor-status { margin-top: 7px; }
+.sync-status { margin: -10px 0 12px; color: var(--navy); font-size: 13px; }
 
 .task-label { min-width: 0; overflow-wrap: anywhere; }
 .task-actions { display: none; }
@@ -124,7 +125,7 @@
 .editor-dialog::backdrop { background: #10224780; }
 .editor-dialog h2 { margin: 0 0 8px; font: 600 24px 'Cormorant Garamond', serif; }
 .editor-dialog label { display: block; margin-top: 9px; }
-.editor-dialog select, .editor-dialog textarea {
+.editor-dialog select {
   display: block;
   width: 100%;
   margin-top: 4px;
@@ -135,8 +136,6 @@
   background: var(--warm-white);
   font: inherit;
 }
-
-.editor-dialog textarea { min-height: 110px; margin-top: 9px; resize: vertical; font: 11px monospace; }
 
 @media (hover: none) {
   .page[data-editing] .task-actions { opacity: 1; }

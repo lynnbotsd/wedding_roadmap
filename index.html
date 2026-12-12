@@ -6,6 +6,7 @@
 <title>Wedding Roadmap — July 31, 2027</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="stylesheet" href="./roadmap-editor.css">
+<script src="./roadmap-sync.js" defer></script>
 <script src="./roadmap-editor.js" defer></script>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&amp;family=Jost:wght@300;400;500&amp;display=swap" rel="stylesheet">
 <style>
@@ -478,11 +479,11 @@
     </div>
     <button type="button" class="editor-button" id="toggle-editor" aria-expanded="false" aria-controls="editor-tools" hidden>Edit roadmap</button>
   </div>
+  <p id="sync-status" class="sync-status" role="status" hidden></p>
   <div id="editor-tools" class="editor-tools" hidden>
     <p>Drag the grip to move a task. Double-click its text to edit, then press Enter to save or Esc to cancel. Tap the grip for a move menu on mobile.</p>
     <div class="editor-actions">
       <button type="button" class="editor-button" id="undo-edit" disabled>Undo last edit</button>
-      <button type="button" class="editor-button" id="publish-edits" disabled>Prepare GitHub update</button>
     </div>
     <p id="editor-status" role="status" aria-live="polite"></p>
   </div>
@@ -499,18 +500,6 @@
         <button type="button" class="editor-button" data-close-dialog>Cancel</button>
       </div>
     </form>
-  </dialog>
-
-  <dialog id="publish-dialog" class="editor-dialog" aria-labelledby="publish-title">
-    <h2 id="publish-title">Publish to the shared roadmap</h2>
-    <p>Copy the update, open the GitHub editor, and replace the entire file with the copied text. Then click <strong>Commit changes</strong> on GitHub.</p>
-    <textarea id="publish-content" aria-label="Roadmap update to paste into GitHub" readonly></textarea>
-    <div class="editor-actions">
-      <button type="button" class="editor-button" id="copy-edits">Copy update</button>
-      <a class="editor-button" href="https://github.com/lynnbotsd/wedding_roadmap/edit/main/roadmap-edits.json" target="_blank" rel="noopener noreferrer">Open GitHub editor</a>
-      <button type="button" class="editor-button" data-close-dialog>Close</button>
-    </div>
-    <p id="copy-status" role="status"></p>
   </dialog>
 
   <div class="calendar">

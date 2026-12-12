@@ -1,0 +1,33 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /roadmap/shared {
+      allow get: if true;
+      // Anonymous visitors can append exactly one batch. They cannot replace history,
+      // use another document, list collections, or delete the shared document.
+      allow update: if isNewBatch();
+
+      function isNewBatch() {
+        let next = request.resource.data;
+        let delta = next.batches.diff(resource.data.batches);
+        let added = next.batches[next.lastBatch];
+        return next.keys().hasOnly(['revision', 'lastBatch', 'batches'])
+          && next.revision is int
+          && next.revision == resource.data.revision + 1
+          && next.revision <= 1500
+          && next.lastBatch is string
+          && next.lastBatch.matches('b[0-9a-f]{32}')
+          && delta.addedKeys().size() == 1
+          && delta.addedKeys().hasOnly([next.lastBatch])
+          && delta.changedKeys().size() == 0
+          && delta.removedKeys().size() == 0
+          && added.keys().hasOnly(['revision', 'payload'])
+          && added.revision == next.revision
+          && added.payload is string
+          && added.payload.size() > 0
+          && added.payload.size() <= 16384;
+      }
+    }
+  }
+}

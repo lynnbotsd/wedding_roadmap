@@ -9,19 +9,20 @@
   const tools = $('#editor-tools');
   const status = $('#editor-status');
   const undo = $('#undo-edit');
-  const publish = $('#publish-edits');
+  const syncStatus = $('#sync-status');
   const moveDialog = $('#move-task-dialog');
   const moveList = $('#move-task-list');
   const movePosition = $('#move-task-position');
-  const publishDialog = $('#publish-dialog');
-  const publishContent = $('#publish-content');
   const draftKey = 'wedding-roadmap:draft:v1';
   const rows = new Map();
   const lists = new Map();
   const originals = new Map();
   let published = [];
+  let baseline = [];
   let draft = [];
-  let hasPublishedFile = false;
+  let sharedRevision = -1;
+  let saving = false;
+  let loading = false;
   let drag = null;
   let dropCard = null;
   let dropLine = null;
@@ -159,10 +160,12 @@
   }
 
   function isEdit(edit) {
-    return edit && typeof edit.key === 'string' && typeof edit.task === 'string' && (
+    return edit && typeof edit.key === 'string' && edit.key.length > 0 && edit.key.length <= 100 &&
+      typeof edit.task === 'string' && edit.task.length <= 512 && (
       edit.type === 'delete' ||
-      (edit.type === 'rename' && typeof edit.text === 'string' && edit.text.trim().length > 0) ||
-      (edit.type === 'move' && typeof edit.list === 'string' && (edit.before === null || typeof edit.before === 'string'))
+      (edit.type === 'rename' && typeof edit.text === 'string' && edit.text.trim().length > 0 && edit.text.length <= 250) ||
+      (edit.type === 'move' && typeof edit.list === 'string' && edit.list.length <= 512 &&
+        (edit.before === null || (typeof edit.before === 'string' && edit.before.length <= 512)))
     );
   }
 
@@ -193,12 +196,11 @@
   }
 
   function updateTools(note = '') {
-    undo.disabled = !draft.length;
-    publish.disabled = !hasPublishedFile || !draft.length;
+    undo.disabled = saving || !draft.length;
     const message = draft.length
-      ? `${draft.length} unpublished ${draft.length === 1 ? 'edit' : 'edits'}. Only this browser sees them until you publish.`
-      : 'No unpublished edits. Changes are saved in this browser first.';
-    status.textContent = [note, message, hasPublishedFile ? '' : 'GitHub updates are unavailable until the shared edits file loads.'].filter(Boolean).join(' ');
+      ? `${draft.length} ${draft.length === 1 ? 'change' : 'changes'} to sync when you click Done editing.`
+      : 'Done editing saves your changes to the shared roadmap.';
+    status.textContent = [note, saving ? 'Syncing your changes…' : message].filter(Boolean).join(' ');
   }
 
   function render(note) {
@@ -218,7 +220,8 @@
     draft.push({ key, ...edit });
     applyEdit(edit);
     filter();
-    updateTools(saveDraft() ? note : `${note} Browser storage failed; keep this tab open.`);
+    const stored = saveDraft();
+    updateTools(stored ? note : `${note} Browser storage failed; keep this tab open until you sync.`);
   }
 
   function finishEdit(save) {
@@ -299,11 +302,11 @@
   });
 
   calendar.addEventListener('dblclick', (event) => {
-    if (active() && event.target.closest('.task-label')) startEdit(rows.get(event.target.closest('[data-task-id]').dataset.taskId));
+    if (active() && !saving && event.target.closest('.task-label')) startEdit(rows.get(event.target.closest('[data-task-id]').dataset.taskId));
   });
   calendar.addEventListener('click', (event) => {
     const button = event.target.closest('.task-action');
-    if (!active() || !button) return;
+    if (!active() || saving || !button) return;
     const row = rows.get(button.closest('[data-task-id]').dataset.taskId);
     if (button.dataset.action === 'edit') startEdit(row);
     if (button.dataset.action === 'move') openMove(row);
@@ -341,7 +344,7 @@
 
   calendar.addEventListener('dragstart', (event) => {
     const grip = event.target.closest('.task-action[data-action="move"]');
-    if (!active() || !grip) return;
+    if (!active() || saving || !grip) return;
     finishEdit(false);
     drag = rows.get(grip.closest('[data-task-id]').dataset.taskId);
     drag.element.classList.add('is-dragging');
@@ -373,14 +376,55 @@
   });
   calendar.addEventListener('dragend', endDrag);
 
-  toggle.addEventListener('click', () => {
-    const enabled = !active();
-    finishEdit(false);
+  function setEditing(enabled) {
     endDrag();
     page.toggleAttribute('data-editing', enabled);
     toggle.setAttribute('aria-expanded', String(enabled));
     toggle.textContent = enabled ? 'Done editing' : 'Edit roadmap';
     tools.hidden = !enabled;
+  }
+
+  function announceSync(message) {
+    syncStatus.hidden = !message;
+    syncStatus.textContent = message;
+  }
+
+  toggle.addEventListener('click', async () => {
+    if (!active()) {
+      announceSync('');
+      setEditing(true);
+      return;
+    }
+    if (saving) return;
+    if (editing && !editing.input.value.trim()) {
+      editing.input.setCustomValidity('Enter a task name or press Esc to cancel.');
+      editing.input.reportValidity();
+      return;
+    }
+    finishEdit(true);
+    if (!draft.length) { setEditing(false); return; }
+
+    saving = true;
+    toggle.disabled = true;
+    toggle.textContent = 'Syncing…';
+    updateTools();
+    try {
+      await syncDraft();
+      render();
+      setEditing(false);
+      announceSync('Saved and synced.');
+    } catch {
+      announceSync('');
+      saving = false;
+      updateTools(saveDraft()
+        ? 'Couldn’t sync. Your changes are saved in this browser. Click Done editing to retry.'
+        : 'Couldn’t sync or save a browser draft. Keep this tab open and click Done editing to retry.');
+    } finally {
+      saving = false;
+      undo.disabled = !draft.length;
+      toggle.disabled = false;
+      toggle.textContent = active() ? 'Done editing' : 'Edit roadmap';
+    }
   });
   undo.addEventListener('click', () => {
     finishEdit(false);
@@ -391,7 +435,7 @@
     button.addEventListener('click', () => button.closest('dialog').close());
   }
 
-  async function fetchPublished() {
+  async function fetchBaseline() {
     const response = await fetch('./roadmap-edits.json', { cache: 'no-store' });
     if (!response.ok) throw new Error('Could not load shared edits');
     return readEdits(await response.json());
@@ -404,37 +448,65 @@
     if (draft.length !== previousCount) saveDraft();
   }
 
-  publish.addEventListener('click', async () => {
-    publish.disabled = true;
-    finishEdit(false);
-    try {
-      published = await fetchPublished();
-      removePublishedDrafts();
-      render();
+  function acceptSnapshot(snapshot) {
+    sharedRevision = snapshot.revision;
+    const unique = new Map(baseline.map((edit) => [edit.key, edit]));
+    for (const batch of snapshot.batches) {
+      try {
+        for (const edit of readEdits(JSON.parse(batch.payload))) {
+          if (!unique.has(edit.key)) unique.set(edit.key, edit);
+        }
+      } catch { /* Ignore malformed public batches without losing valid ones. */ }
+    }
+    published = [...unique.values()];
+    removePublishedDrafts();
+  }
+
+  async function syncDraft() {
+    // Reload before writing and retry a revision conflict, so simultaneous edits
+    // from two browsers never overwrite an already-synced batch.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const current = await window.roadmapSync.read();
+      acceptSnapshot(current);
       if (!draft.length) return;
-      publishContent.value = `${JSON.stringify({ version: 1, edits: [...published, ...draft] }, null, 2)}\n`;
-      $('#copy-status').textContent = '';
-      publishDialog.showModal();
-    } catch {
-      updateTools('Could not check the latest shared version. Try again before publishing.');
+      try {
+        const written = await window.roadmapSync.append(current, draft);
+        acceptSnapshot(written);
+        if (draft.length) throw new Error('The server did not confirm all changes.');
+        return;
+      } catch (error) {
+        if (attempt === 2 || !['FAILED_PRECONDITION', 'ABORTED'].includes(error.code)) throw error;
+      }
     }
-  });
-  $('#copy-edits').addEventListener('click', async () => {
+  }
+
+  async function refreshShared() {
+    if (active() || saving || loading || document.hidden) return;
+    loading = true;
     try {
-      await navigator.clipboard.writeText(publishContent.value);
-      $('#copy-status').textContent = 'Copied. Paste into the GitHub editor and commit.';
+      const current = await window.roadmapSync.read();
+      if (active() || saving || current.revision <= sharedRevision) return;
+      acceptSnapshot(current);
+      render();
+      if (!draft.length && syncStatus.textContent.startsWith('Couldn’t')) announceSync('');
     } catch {
-      publishContent.select();
-      $('#copy-status').textContent = 'The update is selected. Copy it with your keyboard or touch menu.';
+      if (sharedRevision < 0 && !active()) announceSync('Couldn’t load shared changes. Showing this browser’s roadmap.');
+    } finally {
+      loading = false;
     }
-  });
+  }
 
   async function init() {
     try { draft = readEdits(JSON.parse(readStorage(draftKey))); } catch { /* No saved draft. */ }
-    try { published = await fetchPublished(); hasPublishedFile = true; } catch { /* Local editing still works. */ }
+    try { baseline = await fetchBaseline(); } catch { /* The built-in task list still works. */ }
+    published = [...baseline];
     removePublishedDrafts();
     render();
     toggle.hidden = false;
+    refreshShared();
+    window.addEventListener('focus', refreshShared);
+    document.addEventListener('visibilitychange', refreshShared);
+    window.setInterval(refreshShared, 30000);
   }
 
   init();
